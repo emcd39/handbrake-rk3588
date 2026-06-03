@@ -661,17 +661,15 @@ G_MODULE_EXPORT void
 show_preview_action_cb(GSimpleAction *action, GVariant *value,
                        signal_user_data_t *ud)
 {
-    GtkWidget *widget;
-#if 0
-    gint title_id, titleindex;
-    const hb_title_t *title;
-
-    title_id = ghb_dict_get_int(ud->settings, "title");
-    title = ghb_lookup_title(title_id, &titleindex);
-    visible &= title != NULL;
-#endif
-    widget = ghb_builder_widget("preview_window");
-    gtk_window_present(GTK_WINDOW(widget));
+    GtkWidget *widget = ghb_builder_widget("preview_window");
+    if (gtk_widget_get_visible(widget))
+    {
+        preview_close_request_cb(widget, NULL);
+    }
+    else
+    {
+        gtk_window_present(GTK_WINDOW(widget));
+    }
 }
 
 G_MODULE_EXPORT void

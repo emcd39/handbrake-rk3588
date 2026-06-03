@@ -6488,6 +6488,18 @@ battery is charged.</property>
     <property name="css-classes">ghb-preview-window</property>
     <signal name="notify::fullscreened" handler="preview_notify_fullscreen_cb" swapped="no"/>
     <signal name="close-request" handler="preview_close_request_cb" swapped="no"/>
+    <child type="titlebar">
+      <object class="GtkHeaderBar">
+        <property name="show-title-buttons">True</property>
+        <child type="end">
+          <object class="GtkButton" id="preview_fullscreen_button">
+            <property name="icon-name">view-fullscreen-symbolic</property>
+            <property name="tooltip-text" translatable="yes">Fullscreen</property>
+            <property name="action-name">app.preview-fullscreen</property>
+          </object>
+        </child>
+      </object>
+    </child>
     <property name="child">
       <object class="GtkOverlay" id="preview_overlay">
         <property name="width-request">480</property>
