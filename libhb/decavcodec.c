@@ -1813,10 +1813,11 @@ static int decodeFrame( hb_work_private_t * pv, packet_info_t * packet_info )
         hb_buffer_close(&pv->palette);
     }
 
-    ret = avcodec_send_packet(pv->context, avp);
-    av_packet_unref(avp);
-    if (ret < 0 && ret != AVERROR_EOF)
+    int send_ret = avcodec_send_packet(pv->context, avp);
+    int send_retries = 0;
+    if (send_ret < 0 && send_ret != AVERROR_EOF && send_ret != AVERROR(EAGAIN))
     {
+        av_packet_unref(avp);
         ++pv->decode_errors;
         return 0;
     }
@@ -1830,6 +1831,21 @@ static int decodeFrame( hb_work_private_t * pv, packet_info_t * packet_info )
         }
         if (ret < 0)
         {
+            if (send_ret == AVERROR(EAGAIN) && send_retries < 400)
+            {
+                send_retries++;
+                if (ret == AVERROR(EAGAIN))
+                {
+                    hb_snooze(5);
+                }
+                send_ret = avcodec_send_packet(pv->context, avp);
+                if (send_ret == 0 || send_ret == AVERROR_EOF || send_ret == AVERROR(EAGAIN))
+                {
+                    ret = 0;
+                    continue;
+                }
+                ++pv->decode_errors;
+            }
             break;
         }
         got_picture = 1;
@@ -1862,7 +1878,12 @@ static int decodeFrame( hb_work_private_t * pv, packet_info_t * packet_info )
         // recompute the frame/field duration, because sometimes it changes
         compute_frame_duration( pv );
         filter_video(pv);
-    } while (ret >= 0);
+        if (send_ret == AVERROR(EAGAIN))
+        {
+            send_ret = avcodec_send_packet(pv->context, avp);
+        }
+    } while (ret >= 0 || send_ret == AVERROR(EAGAIN));
+    av_packet_unref(avp);
 
     if ( global_verbosity_level <= 1 )
     {
@@ -1963,6 +1984,10 @@ static int decavcodecvInit( hb_work_object_t * w, hb_job_t * job )
            pv->context->extra_hw_frames = 30;
         }
 #endif
+        if (w->hw_accel && w->hw_accel->type == AV_HWDEVICE_TYPE_RKMPP)
+        {
+            pv->context->extra_hw_frames = 30;
+        }
 
         if ( hb_avcodec_open( pv->context, pv->codec, &av_opts, pv->threads ) )
         {

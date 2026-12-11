@@ -803,7 +803,7 @@ int encavcodecInit( hb_work_object_t * w, hb_job_t * job )
             snprintf(quality, 7, "%d", (int)job->vquality);
 
             context->bit_rate = 0;
-            av_dict_set(&av_opts, "rc_mode", "cqp", 0);
+            av_dict_set(&av_opts, "rc_mode", "CQP", 0);
             av_dict_set(&av_opts, "qp_init", quality, 0);
 
             hb_log("encavcodec: encoding with rc=cqp, QP %s", quality);

@@ -7546,6 +7546,13 @@ static int pix_fmt_is_supported(hb_job_t *job, int pix_fmt)
         return 0;
     }
 
+    // RK3588 MPP encoder expects 8-bit NV12 and RGA2 converts 10-bit NV15 -> NV12
+    // natively, whereas NV15 -> P010LE crosses RGA2/RGA3 and fails with -12.
+    if (job->hw_pix_fmt == AV_PIX_FMT_DRM_PRIME && pix_fmt_bit_depth > 8)
+    {
+        return 0;
+    }
+
     const AVPixFmtDescriptor *title_desc = av_pix_fmt_desc_get(job->title->pix_fmt);
     const AVPixFmtDescriptor *pix_fmt_desc = av_pix_fmt_desc_get(pix_fmt);
 
